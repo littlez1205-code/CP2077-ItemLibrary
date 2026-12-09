@@ -132,7 +132,7 @@ public static class ResearchService
         var changed = diff.Regions.Where(region => region.Kind == "changed").ToArray();
         var quantities = held > 0
             && changed.Length == held
-            && changed.All(region => region.Name == "itemData" && region.Spans.Count == 1 && region.Spans[0].Start == 25 && region.Spans[0].End == 29)
+            && changed.All(region => region.Name == "itemData" && region.Spans.Count == 1 && region.Spans[0].Start is >= 25 and < 29 && region.Spans[0].End == 29)
             && diff.Regions.All(region => region.Kind == "changed")
             && diff.Header.Count == 0;
         var found = Find(adapter, after, new ResearchNeedle(ResearchNeedleKind.Tdb, "Items.money"));

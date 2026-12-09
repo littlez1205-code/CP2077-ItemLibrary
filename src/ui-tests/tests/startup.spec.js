@@ -74,16 +74,18 @@ for (const language of ["zh-cn", "zh-tw", "en-us"]) {
   });
 }
 
-test("读存档时才发现不支持（unsupported_save）：原因后面同样补上安全说明和更新渠道，只说一次等待适配", async ({ page, host }) => {
+/** 读存档时才报的「不支持」，与真实宿主一样（SaveContainer，按版本表列出白名单）。 */
+const READ_UNSUPPORTED = "存档版本 277、游戏版本 2520 不在白名单内。支持范围：v2.31（存档 269，游戏 2310）、v2.5（存档 277，游戏 2500）、v2.51（存档 277，游戏 2510）。";
+
+test("读存档时才发现不支持（unsupported_save）：原因后面同样补上安全说明和更新渠道", async ({ page, host }) => {
   host.on("library.catalog", () => {
-    throw new HostError("unsupported_save", UNSUPPORTED_REASONS.newer["zh-cn"]);
+    throw new HostError("unsupported_save", READ_UNSUPPORTED);
   });
   await host.open({ waitForItems: false });
   const text = await host.text("zh-cn");
   const error = page.locator("#error");
-  await expect(error).toContainText(UNSUPPORTED_REASONS.newer["zh-cn"]);
+  await expect(error).toContainText(READ_UNSUPPORTED);
   await expect(error).toContainText(text.unsupportedHint);
   await expect(error).toContainText(WORDS["zh-cn"].channel);
-  expect(await waitCount(error, WORDS["zh-cn"].wait)).toBe(1);
   await expect(page.locator("#library")).toBeHidden();
 });

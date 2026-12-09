@@ -22,12 +22,25 @@ public class SaveContainerTests
         Assert.Equal(container.GetDecompressed(2), loaded.GetDecompressed(2));
     }
 
-    [Fact]
-    public void RoundTrip_Version250_IsSupportedAndByteIdentical()
+    /// <summary>白名单里的每一对版本（2.31、2.5、2.51……），版本表加一项就自动多测一项。</summary>
+    public static TheoryData<uint, uint> VerifiedVersionPairs
+    {
+        get
+        {
+            var data = new TheoryData<uint, uint>();
+            foreach (var version in Cp2077Format.VerifiedVersions)
+                data.Add(version.SaveVersion, version.GameVersion);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(VerifiedVersionPairs))]
+    public void RoundTrip_EveryVerifiedVersion_IsSupportedAndByteIdentical(uint saveVersion, uint gameVersion)
     {
         var container = SaveContainer.Create(
-            saveVersion: Cp2077Format.SaveVersion250,
-            gameVersion: Cp2077Format.GameVersion250,
+            saveVersion: saveVersion,
+            gameVersion: gameVersion,
             timestamp: 0x1122_3344_5566_7788,
             archiveVersion: 11,
             decompressedChunks: [Pattern(64, 1), Pattern(64, 2), Pattern(64, 3)],
@@ -36,8 +49,8 @@ public class SaveContainerTests
         var loaded = SaveContainer.Read(bytes);
 
         Assert.Equal(bytes, loaded.ToArray());
-        Assert.Equal(Cp2077Format.SaveVersion250, loaded.SaveVersion);
-        Assert.Equal(Cp2077Format.GameVersion250, loaded.GameVersion);
+        Assert.Equal(saveVersion, loaded.SaveVersion);
+        Assert.Equal(gameVersion, loaded.GameVersion);
     }
 
     [Fact]
@@ -53,33 +66,6 @@ public class SaveContainerTests
 
         var ex = Assert.Throws<UnsupportedSaveException>(() => SaveContainer.Read(bytes));
         Assert.Equal(Cp2077Format.SupportedSaveVersion - 1, ex.SaveVersion);
-    }
-
-    /// <summary>
-    /// 读存档时报的「不支持」与存档列表里的原因是同一句：说明是哪个版本的存档，以及该怎么办——
-    /// 旧版本重新存档即可升级，游戏更新后的新存档要等工具适配（界面只在后面补安全说明和更新渠道）。
-    /// </summary>
-    [Theory]
-    [InlineData(261u, 2100u, "重新存档", "等待")]
-    [InlineData(280u, 2600u, "等待工具适配", "重新存档")]
-    [InlineData(277u, 2510u, "等待工具适配", "重新存档")]
-    public void Rejects_VersionOutsideWhitelist_SayingWhatToDo_LikeTheSaveList(uint saveVersion, uint gameVersion, string advice, string notAdvice)
-    {
-        var bytes = SaveContainer.Create(saveVersion, gameVersion, timestamp: 1, archiveVersion: 1, decompressedChunks: [Pattern(32, 1)], nodeTable: [9, 9]).ToArray();
-        var ex = Assert.Throws<UnsupportedSaveException>(() => SaveContainer.Read(bytes));
-        Assert.Contains(advice, ex.Message);
-        Assert.DoesNotContain(notAdvice, ex.Message);
-
-        var path = Path.Combine(Path.GetTempPath(), "GameTool-unsupported-" + Guid.NewGuid().ToString("N"));
-        File.WriteAllBytes(path, bytes);
-        try
-        {
-            Assert.Equal(new Cp2077Adapter().Probe(path).Reason, ex.Message);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
     }
 
     [Fact]

@@ -523,7 +523,7 @@ const HELP_PANES_HTML = {
       <ul id="help-env" class="help-list">
         <li>Windows 10/11 64 位</li>
         <li>Microsoft Edge WebView2 运行时</li>
-        <li>游戏 2.31 / 2.5 版本存档（有没有往日之影都可以）</li>
+        <li>游戏 2.31 / 2.5 / 2.51 版本存档（有没有往日之影都可以）</li>
         <li>官方免费 DLC REDmod</li>
       </ul>
       <h4>声明</h4>
@@ -627,7 +627,7 @@ const HELP_PANES_HTML = {
       <ul id="help-env" class="help-list">
         <li>Windows 10/11 64 位元</li>
         <li>Microsoft Edge WebView2 執行階段</li>
-        <li>遊戲 2.31 / 2.5 版本存檔（有沒有自由幻局都可以）</li>
+        <li>遊戲 2.31 / 2.5 / 2.51 版本存檔（有沒有自由幻局都可以）</li>
         <li>官方免費 DLC REDmod</li>
       </ul>
       <h4>聲明</h4>
@@ -664,7 +664,7 @@ const HELP_PANES_HTML = {
         <dt>Save slot shows "Unsupported"?</dt>
         <dd>
           <ul class="help-list">
-            <li><strong>Older game save</strong>: Load and re-save it once in game (2.31 / 2.5) to upgrade the format.</li>
+            <li><strong>Older game save</strong>: Load and re-save it once in game (2.31 / 2.5 / 2.51) to upgrade the format.</li>
             <li><strong>Newer game update</strong>: Wait for a tool update (safety lock to protect your save).</li>
           </ul>
         </dd>
@@ -731,7 +731,7 @@ const HELP_PANES_HTML = {
       <ul id="help-env" class="help-list">
         <li>Windows 10/11 64-bit</li>
         <li>Microsoft Edge WebView2 Runtime</li>
-        <li>Cyberpunk 2077 v2.31 / v2.5 save (with or without Phantom Liberty)</li>
+        <li>Cyberpunk 2077 save from game version 2.31 / 2.5 / 2.51 (with or without Phantom Liberty)</li>
         <li>Official free DLC REDmod</li>
       </ul>
       <h4>Disclaimer</h4>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using GameTool.Adapters.Cyberpunk2077.Container;
 using GameTool.Adapters.Cyberpunk2077.Names;
@@ -174,14 +175,39 @@ public sealed class Cp2077Adapter : IGameAdapter, ISaveSupportProbe, IThemeProvi
                 return new SaveSupport(false, UiText.T("不是可识别的存档。", "不是可識別的存檔。", "This is not a recognizable save."));
             var saveVersion = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(4));
             var gameVersion = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(8));
-            return Cp2077Format.IsSupported(saveVersion, gameVersion)
-                ? new SaveSupport(true, null)
-                : new SaveSupport(false, Cp2077Format.UnsupportedReason(saveVersion, gameVersion));
+            if (Cp2077Format.IsSupported(saveVersion, gameVersion))
+                return new SaveSupport(true, null);
+            var game = FormatGameVersion(gameVersion);
+            // 比最新支持版本还新的存档（游戏更新后）不能靠重新存档解决，只能等工具适配。
+            if (saveVersion > Cp2077Format.LatestSaveVersion || gameVersion > Cp2077Format.LatestGameVersion)
+            {
+                var latest = Cp2077Format.LatestVersionLabel;
+                return new SaveSupport(
+                    false,
+                    UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），比本工具支持的 {latest} 更新；需要等待工具适配新版本", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），比本工具支援的 {latest} 更新；需要等待工具適配新版本", $"Save from game version {game} (save format {saveVersion}) is newer than {latest}, the newest version this tool supports; wait for an update of the tool"));
+            }
+
+            var supported = Cp2077Format.SupportedVersionList;
+            return new SaveSupport(
+                false,
+                UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），本工具支持 {supported}；在游戏里读取后重新存档即可升级", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），本工具支援 {supported}；在遊戲裡讀取後重新存檔即可升級", $"Save from game version {game} (save format {saveVersion}); this tool supports {supported}. Load it in game and save again to upgrade it"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return new SaveSupport(false, UiText.T("暂时无法读取存档头。", "暫時無法讀取存檔頭。", "The save header cannot be read right now."));
         }
+    }
+
+    internal static string FormatGameVersion(uint gameVersion)
+    {
+        var major = gameVersion / 1000;
+        var minor = gameVersion % 1000;
+        var minorText = minor % 100 == 0
+            ? minor / 100
+            : minor % 10 == 0
+                ? minor / 10
+                : minor;
+        return string.Create(CultureInfo.InvariantCulture, $"{major}.{minorText}");
     }
 
     public bool IsComplete(string saveFilePath)

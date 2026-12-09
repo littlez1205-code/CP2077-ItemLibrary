@@ -1,6 +1,3 @@
-using System.Globalization;
-using GameTool.Core;
-
 namespace GameTool.Adapters.Cyberpunk2077;
 
 /// <summary>
@@ -27,9 +24,10 @@ public static class Cp2077Format
     public const uint ChunkMagic = 0x584C5A34;
 
     /// <summary>
-    /// 白名单：只接受实测过的版本对——2.31 为 269/2310，2.5 为 277/2500。
-    /// 不用范围判断：中间的存档格式或游戏版本没有验证过，宁可拒绝写入。游戏更新后先用 info 核对，再在这里加一对，
-    /// 并改 <see cref="UnsupportedReason"/> 里写的支持范围。
+    /// 白名单：只接受实测过的版本对——2.31 为 269/2310，2.5 为 277/2500，2.51 为 277/2510（存档格式号与 2.5 相同，只有游戏版本号变了）。
+    /// 不用范围判断：中间的存档格式或游戏版本没有验证过，宁可拒绝写入。
+    /// 游戏更新后先用 info 核对（不支持的存档会在报错里给出两个版本号），再在 <see cref="VerifiedVersions"/> 末尾加一项，
+    /// 并同步 <see cref="LatestSaveVersion"/> / <see cref="LatestGameVersion"/>；提示文字按表生成，说明文档由测试检查是否列全。
     /// </summary>
     public const uint SaveVersion231 = 269;
     public const uint GameVersion231 = 2310;
@@ -37,42 +35,31 @@ public static class Cp2077Format
     public const uint SaveVersion250 = 277;
     public const uint GameVersion250 = 2500;
 
+    public const uint SaveVersion251 = 277;
+    public const uint GameVersion251 = 2510;
+
     public const uint SupportedSaveVersion = SaveVersion231;
     public const uint SupportedGameVersion = GameVersion231;
 
-    public const uint LatestSaveVersion = SaveVersion250;
-    public const uint LatestGameVersion = GameVersion250;
+    public const uint LatestSaveVersion = SaveVersion251;
+    public const uint LatestGameVersion = GameVersion251;
+
+    /// <summary>实测过的版本对，从旧到新；最后一项必须是 <see cref="LatestSaveVersion"/> / <see cref="LatestGameVersion"/>。</summary>
+    public static IReadOnlyList<VerifiedVersion> VerifiedVersions { get; } =
+    [
+        new(SaveVersion231, GameVersion231, "2.31"),
+        new(SaveVersion250, GameVersion250, "2.5"),
+        new(SaveVersion251, GameVersion251, "2.51")
+    ];
 
     public static bool IsSupported(uint saveVersion, uint gameVersion) =>
-        (saveVersion == SaveVersion231 && gameVersion == GameVersion231)
-        || (saveVersion == SaveVersion250 && gameVersion == GameVersion250);
+        VerifiedVersions.Any(version => version.SaveVersion == saveVersion && version.GameVersion == gameVersion);
 
-    /// <summary>
-    /// 不在白名单内的存档：是哪个游戏版本的存档、该怎么办。比 2.5 新的（游戏更新后）不能靠重新存档解决，只能等工具适配；
-    /// 其余（更旧，或版本对不上）在游戏里读取后重新存档即可升级。
-    /// 存档列表（Cp2077Adapter.Probe）和读存档（SaveContainer）用同一句。桌面端在后面接上 i18n.js 的 unsupportedHint
-    /// （安全说明和更新渠道）：怎么办只在这里说，更新渠道只在那句说，免得重复。
-    /// </summary>
-    internal static string UnsupportedReason(uint saveVersion, uint gameVersion)
-    {
-        var game = FormatGameVersion(gameVersion);
-        return saveVersion > LatestSaveVersion || gameVersion > LatestGameVersion
-            ? UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），比本工具支持的 2.5 更新；需要等待工具适配新版本。", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），比本工具支援的 2.5 更新；需要等待工具適配新版本。", $"Save from game version {game} (save format {saveVersion}) is newer than 2.5, the newest version this tool supports; wait for an update of the tool.")
-            : UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），本工具支持 2.31 与 2.5；在游戏里读取后重新存档即可升级。", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），本工具支援 2.31 與 2.5；在遊戲裡讀取後重新存檔即可升級。", $"Save from game version {game} (save format {saveVersion}); this tool supports 2.31 and 2.5. Load it in game and save again to upgrade it.");
-    }
+    /// <summary>界面与说明文档里列出的支持版本，如「2.31 / 2.5 / 2.51」。</summary>
+    public static string SupportedVersionList => string.Join(" / ", VerifiedVersions.Select(version => version.Label));
 
-    /// <summary>存档头里的游戏版本写成玩家熟悉的样子：2310 → 2.31，2500 → 2.5。</summary>
-    internal static string FormatGameVersion(uint gameVersion)
-    {
-        var major = gameVersion / 1000;
-        var minor = gameVersion % 1000;
-        var minorText = minor % 100 == 0
-            ? minor / 100
-            : minor % 10 == 0
-                ? minor / 10
-                : minor;
-        return string.Create(CultureInfo.InvariantCulture, $"{major}.{minorText}");
-    }
+    /// <summary>最新的支持版本，如「2.51」。</summary>
+    public static string LatestVersionLabel => VerifiedVersions[^1].Label;
 
     /// <summary>分块表槽位数。合法块数是 1..512。未用槽位原样保留，不再要求全 0。</summary>
     public const int ChunkSlotCount = 512;
@@ -99,3 +86,6 @@ public static class Cp2077Format
     /// <summary>重新分块时每块的解压长度。实测存档按这个长度切。</summary>
     public const int DecompressedChunkSize = 0x40000;
 }
+
+/// <summary>白名单里的一个版本对：存档格式号、游戏版本号，以及界面上显示的版本名（如 2.31）。</summary>
+public sealed record VerifiedVersion(uint SaveVersion, uint GameVersion, string Label);

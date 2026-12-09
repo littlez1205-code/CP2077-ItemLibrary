@@ -325,6 +325,20 @@ public sealed class ItemInserterTests : IDisposable
     }
 
     [Fact]
+    public void HeldQuantityResearch_PassesWhenOnlyHighBytesOfQuantityChange()
+    {
+        // 6671 = 0x1A0F，拉满到 9999 = 0x270F：最低字节相同，差异从数量字段第 2 字节开始。
+        var path = WriteSave(Bag(_adapter.Resources.Select(resource => (resource.Locator["tdb:".Length..], resource.Id.Value == "craft.t5" ? 6671u : 3u)).ToArray()), "research-high");
+        var before = Path.Combine(_root, "research-high-before", "sav.dat");
+        var after = Path.Combine(_root, "research-high-after", "sav.dat");
+        Directory.CreateDirectory(Path.GetDirectoryName(before)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(after)!);
+        ResearchService.PrepareHeldQuantityPair(_adapter, path, before, after);
+        Assert.Equal("pass", ResearchService.DescribeHeldQuantityResearch(_adapter, before, after));
+        Assert.Equal(9999, _adapter.Load(after).GetQuantity(new ResourceId("craft.t5")));
+    }
+
+    [Fact]
     public void InsertClone_RejectsReservedSeeds()
     {
         var container = SaveContainer.Read(WriteSave(Sample(), "seed"));

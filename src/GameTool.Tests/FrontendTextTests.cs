@@ -46,6 +46,18 @@ public sealed partial class FrontendTextTests
             Assert.Equal(shapes["zh-cn"], shapes[language]);
     }
 
+    /// <summary>说明对话框「关于」页的运行环境要列全支持的游戏版本（游戏更新、版本表加了一项后，三种语言都要跟着改）。</summary>
+    [Fact]
+    public void AboutPane_ListsEverySupportedGameVersion_InEveryLanguage()
+    {
+        var help = Section("const HELP_PANES_HTML = {");
+        foreach (var language in Languages)
+        {
+            var about = PanePattern().Matches(Block(help, language)).Single(pane => pane.Groups[1].Value == "about").Groups[2].Value;
+            Assert.Contains(Cp2077Format.SupportedVersionList, about);
+        }
+    }
+
     /// <summary>
     /// 「不支持」的提示 = 宿主给的原因（Cp2077Adapter.Probe）+ 页面补的 unsupportedHint。原因已经说了怎么办
     /// （游戏更新后的新存档要等工具适配，旧存档重新存档即可升级），页面那句只补安全说明和更新渠道：
@@ -63,7 +75,8 @@ public sealed partial class FrontendTextTests
             string newer, older;
             using (UiText.Use(language))
             {
-                newer = ProbeReason(saveVersion: 277, gameVersion: 2510);
+                // 新存档按版本表取「比最新支持版本还新」的一对（现在是 277/2520，即 2.52），版本表加了新版本也不用改这里。
+                newer = ProbeReason(Cp2077Format.LatestSaveVersion, Cp2077Format.LatestGameVersion + 10);
                 older = ProbeReason(saveVersion: 261, gameVersion: 2100);
             }
 
