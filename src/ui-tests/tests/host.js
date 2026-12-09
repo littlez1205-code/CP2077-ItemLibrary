@@ -65,10 +65,36 @@ function catalog(language) {
 /** 默认目录里的卡片数。 */
 const CARD_COUNT = 4;
 
-const SLOTS = Object.freeze([
-  { slot: "C:/saves/ManualSave-1/sav.dat", name: "ManualSave-1", time: "2026-11-01T00:00:00Z", group: "manual", supported: true },
-  { slot: "C:/saves/AutoSave-1/sav.dat", name: "AutoSave-1", time: "2026-10-01T00:00:00Z", group: "auto", supported: false, reason: "Unsupported version" }
-]);
+/**
+ * 「不支持」的原因按语言给出，与真实宿主一样（Cp2077Adapter.Probe，按版本表生成）：原因里已经说了怎么办——
+ * 游戏更新后的新存档要等工具适配，旧版本存档在游戏里重新存档即可升级。
+ * 新存档以 2.52（存档格式 277，游戏版本 2520）为例，比最新支持的 2.51 更新。
+ */
+const UNSUPPORTED_REASONS = {
+  newer: {
+    "zh-cn": "游戏 2.52 版本的存档（存档格式 277），比本工具支持的 2.51 更新；需要等待工具适配新版本",
+    "zh-tw": "遊戲 2.52 版本的存檔（存檔格式 277），比本工具支援的 2.51 更新；需要等待工具適配新版本",
+    "en-us": "Save from game version 2.52 (save format 277) is newer than 2.51, the newest version this tool supports; wait for an update of the tool"
+  },
+  older: {
+    "zh-cn": "游戏 2.1 版本的存档（存档格式 261），本工具支持 2.31 / 2.5 / 2.51；在游戏里读取后重新存档即可升级",
+    "zh-tw": "遊戲 2.1 版本的存檔（存檔格式 261），本工具支援 2.31 / 2.5 / 2.51；在遊戲裡讀取後重新存檔即可升級",
+    "en-us": "Save from game version 2.1 (save format 261); this tool supports 2.31 / 2.5 / 2.51. Load it in game and save again to upgrade it"
+  }
+};
+
+/**
+ * 存档列表：一个可用的手动存档；「自动」分组里两个不支持的存档，AutoSave-1 是游戏更新后的新存档，AutoSave-2 是旧版本存档。
+ * @param {string} language
+ */
+function slots(language) {
+  const reason = (kind) => UNSUPPORTED_REASONS[kind][language] || UNSUPPORTED_REASONS[kind]["zh-cn"];
+  return [
+    { slot: "C:/saves/ManualSave-1/sav.dat", name: "ManualSave-1", time: "2026-11-01T00:00:00Z", group: "manual", supported: true },
+    { slot: "C:/saves/AutoSave-1/sav.dat", name: "AutoSave-1", time: "2026-10-01T00:00:00Z", group: "auto", supported: false, reason: reason("newer") },
+    { slot: "C:/saves/AutoSave-2/sav.dat", name: "AutoSave-2", time: "2026-09-01T00:00:00Z", group: "auto", supported: false, reason: reason("older") }
+  ];
+}
 
 /**
  * 模拟的宿主：页面的 window.chrome.webview 换成假的，每个请求交给同名的应答函数。
@@ -100,7 +126,7 @@ class FakeHost {
       "theme.get": () => ({ accent: "#f3e600", accentText: "#000" }),
       "skin.get": () => ({ overlayOpacity: 0.5, hasImage: false }),
       "settings.get": () => ({ ready: true }),
-      "saves.list": () => SLOTS,
+      "saves.list": () => slots(this.state.language),
       "backup.list": () => [],
       "library.catalog": (params) => {
         const { kinds, groups } = catalog(this.state.language);
@@ -221,4 +247,4 @@ const test = base.test.extend({
   }
 });
 
-module.exports = { test, expect: base.expect, HostError, CARD_COUNT };
+module.exports = { test, expect: base.expect, HostError, CARD_COUNT, UNSUPPORTED_REASONS };

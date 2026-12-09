@@ -132,7 +132,8 @@ window.chrome.webview.addEventListener("message", (event) => {
     waiter.reject(message.error || { message: t().unknownError });
 });
 
-// 存档版本不在白名单内（「不支持」）时，补一句游戏更新后的处理和更新渠道。
+// 存档「不支持」时，在原因后面补上安全说明和更新渠道（unsupportedHint）。原因由宿主给出，已经说了怎么办
+// （旧存档重新存档即可升级，游戏更新后的新存档要等工具适配），补的这句不重复。
 function withUnsupportedHint(text) {
   const base = String(text || t().unsupportedBadge).replace(/[。；;.\s]+$/, "");
   return base + (uiLang === "en-us" ? ". " : "。") + t().unsupportedHint;
@@ -2650,7 +2651,7 @@ async function waitLaunched(count) {
 /**
  * 「关于」页有作者名、免费说明和「B 站主页」按钮（是按钮不是链接），运行环境里不再有 .NET；
  * 快速上手末尾也有同样的按钮。两个按钮各点一次，宿主的假启动器（自检从不打开浏览器）应收到两次、且都是固定的作者主页。
- * 常见问题有云存档一条；「不支持」的错误文字补上了游戏更新后的说明。
+ * 常见问题有云存档一条；「不支持」的错误文字补上了安全说明和更新渠道（作者 B 站动态）。
  */
 async function runHelpAuthorSelfTest() {
   const aboutPane = helpPanes.find((pane) => pane.dataset.helpPane === "about");
