@@ -288,10 +288,14 @@ public sealed class SaveContainer
 
         if (!Cp2077Format.IsSupported(saveVersion, gameVersion))
         {
+            var versions = Cp2077Format.VerifiedVersions;
             throw new UnsupportedSaveException(
                 saveVersion,
                 gameVersion,
-                UiText.T($"存档版本 {saveVersion}、游戏版本 {gameVersion} 不在白名单内。支持范围：v2.31（存档 269，游戏 2310）或 v2.5（存档 277，游戏 2500）。", $"存檔版本 {saveVersion}、遊戲版本 {gameVersion} 不在白名單內。支援範圍：v2.31（存檔 269，遊戲 2310）或 v2.5（存檔 277，遊戲 2500）。", $"Save version {saveVersion} / game version {gameVersion} is not supported. Supported: v2.31 (save 269, game 2310) or v2.5 (save 277, game 2500)."));
+                UiText.T(
+                    $"存档版本 {saveVersion}、游戏版本 {gameVersion} 不在白名单内。支持范围：{string.Join("、", versions.Select(version => $"v{version.Label}（存档 {version.SaveVersion}，游戏 {version.GameVersion}）"))}。",
+                    $"存檔版本 {saveVersion}、遊戲版本 {gameVersion} 不在白名單內。支援範圍：{string.Join("、", versions.Select(version => $"v{version.Label}（存檔 {version.SaveVersion}，遊戲 {version.GameVersion}）"))}。",
+                    $"Save version {saveVersion} / game version {gameVersion} is not supported. Supported: {string.Join(", ", versions.Select(version => $"v{version.Label} (save {version.SaveVersion}, game {version.GameVersion})"))}."));
         }
 
         // 先按分块表算出解压后的总长，一次分配载荷，各块直接解压进去（原来每块单独分配，最后再整体拷贝一遍）。

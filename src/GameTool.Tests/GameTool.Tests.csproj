@@ -9,6 +9,9 @@
   <ItemGroup>
     <!-- 界面文字表：FrontendTextTests 检查三种语言的键和说明内容是否一致。 -->
     <None Include="..\GameTool.Desktop\wwwroot\i18n.js" Link="wwwroot\i18n.js" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 说明文档：SupportedVersionDocsTests 检查它们列全了支持的游戏版本。 -->
+    <None Include="..\..\README.md" Link="docs\README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\release\使用说明.txt" Link="docs\release-readme.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GameTool.Core\GameTool.Core.csproj" />

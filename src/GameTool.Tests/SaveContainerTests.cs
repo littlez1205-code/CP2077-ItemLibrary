@@ -22,12 +22,25 @@ public class SaveContainerTests
         Assert.Equal(container.GetDecompressed(2), loaded.GetDecompressed(2));
     }
 
-    [Fact]
-    public void RoundTrip_Version250_IsSupportedAndByteIdentical()
+    /// <summary>白名单里的每一对版本（2.31、2.5、2.51……），版本表加一项就自动多测一项。</summary>
+    public static TheoryData<uint, uint> VerifiedVersionPairs
+    {
+        get
+        {
+            var data = new TheoryData<uint, uint>();
+            foreach (var version in Cp2077Format.VerifiedVersions)
+                data.Add(version.SaveVersion, version.GameVersion);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(VerifiedVersionPairs))]
+    public void RoundTrip_EveryVerifiedVersion_IsSupportedAndByteIdentical(uint saveVersion, uint gameVersion)
     {
         var container = SaveContainer.Create(
-            saveVersion: Cp2077Format.SaveVersion250,
-            gameVersion: Cp2077Format.GameVersion250,
+            saveVersion: saveVersion,
+            gameVersion: gameVersion,
             timestamp: 0x1122_3344_5566_7788,
             archiveVersion: 11,
             decompressedChunks: [Pattern(64, 1), Pattern(64, 2), Pattern(64, 3)],
@@ -36,8 +49,8 @@ public class SaveContainerTests
         var loaded = SaveContainer.Read(bytes);
 
         Assert.Equal(bytes, loaded.ToArray());
-        Assert.Equal(Cp2077Format.SaveVersion250, loaded.SaveVersion);
-        Assert.Equal(Cp2077Format.GameVersion250, loaded.GameVersion);
+        Assert.Equal(saveVersion, loaded.SaveVersion);
+        Assert.Equal(gameVersion, loaded.GameVersion);
     }
 
     [Fact]

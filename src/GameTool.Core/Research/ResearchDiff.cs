@@ -100,7 +100,7 @@ public static class ResearchDiff
         return change.Spans.All(span =>
         {
             var start = self.Offset + span.Start;
-            var end = self.Offset + span.End;
+            var end = self.Offset + DifferingEnd(span);
             return changes.Any(other =>
             {
                 if (other.Kind != "changed" || other.LeftIndex is null || other.LeftIndex == self.Index)
@@ -112,6 +112,25 @@ public static class ResearchDiff
                     && end <= inner.Offset + inner.Length;
             });
         });
+    }
+
+    /// <summary>
+    /// 差异段不足 4 字节时会补到 4 字节显示，补出来的字节两边相同。判断是否被子区域覆盖时只看真正不同的字节：
+    /// 否则数量字段只改了高位（例如 0x1A0F → 0x270F）时，父区域里补齐的段会越过子区域末尾，被误报成父区域也改了。
+    /// 显示的字节不全（段长超过 MaxShownBytes）时不会有补齐，按原样返回。
+    /// </summary>
+    private static int DifferingEnd(DiffSpan span)
+    {
+        var shown = span.Left.Length / 2;
+        if (shown != span.End - span.Start || span.Right.Length != span.Left.Length)
+            return span.End;
+        for (var i = shown - 1; i >= 0; i--)
+        {
+            if (string.CompareOrdinal(span.Left, i * 2, span.Right, i * 2, 2) != 0)
+                return span.Start + i + 1;
+        }
+
+        return span.End;
     }
 
     private static RegionChange? CompareRegion(byte[] leftPayload, ResearchRegion left, byte[] rightPayload, ResearchRegion right)
