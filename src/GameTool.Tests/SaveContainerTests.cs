@@ -55,6 +55,33 @@ public class SaveContainerTests
         Assert.Equal(Cp2077Format.SupportedSaveVersion - 1, ex.SaveVersion);
     }
 
+    /// <summary>
+    /// 读存档时报的「不支持」与存档列表里的原因是同一句：说明是哪个版本的存档，以及该怎么办——
+    /// 旧版本重新存档即可升级，游戏更新后的新存档要等工具适配（界面只在后面补安全说明和更新渠道）。
+    /// </summary>
+    [Theory]
+    [InlineData(261u, 2100u, "重新存档", "等待")]
+    [InlineData(280u, 2600u, "等待工具适配", "重新存档")]
+    [InlineData(277u, 2510u, "等待工具适配", "重新存档")]
+    public void Rejects_VersionOutsideWhitelist_SayingWhatToDo_LikeTheSaveList(uint saveVersion, uint gameVersion, string advice, string notAdvice)
+    {
+        var bytes = SaveContainer.Create(saveVersion, gameVersion, timestamp: 1, archiveVersion: 1, decompressedChunks: [Pattern(32, 1)], nodeTable: [9, 9]).ToArray();
+        var ex = Assert.Throws<UnsupportedSaveException>(() => SaveContainer.Read(bytes));
+        Assert.Contains(advice, ex.Message);
+        Assert.DoesNotContain(notAdvice, ex.Message);
+
+        var path = Path.Combine(Path.GetTempPath(), "GameTool-unsupported-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllBytes(path, bytes);
+        try
+        {
+            Assert.Equal(new Cp2077Adapter().Probe(path).Reason, ex.Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void Rejects_BadMagic()
     {

@@ -1,3 +1,6 @@
+using System.Globalization;
+using GameTool.Core;
+
 namespace GameTool.Adapters.Cyberpunk2077;
 
 /// <summary>
@@ -25,7 +28,8 @@ public static class Cp2077Format
 
     /// <summary>
     /// 白名单：只接受实测过的版本对——2.31 为 269/2310，2.5 为 277/2500。
-    /// 不用范围判断：中间的存档格式或游戏版本没有验证过，宁可拒绝写入。游戏更新后先用 info 核对，再在这里加一对。
+    /// 不用范围判断：中间的存档格式或游戏版本没有验证过，宁可拒绝写入。游戏更新后先用 info 核对，再在这里加一对，
+    /// 并改 <see cref="UnsupportedReason"/> 里写的支持范围。
     /// </summary>
     public const uint SaveVersion231 = 269;
     public const uint GameVersion231 = 2310;
@@ -42,6 +46,33 @@ public static class Cp2077Format
     public static bool IsSupported(uint saveVersion, uint gameVersion) =>
         (saveVersion == SaveVersion231 && gameVersion == GameVersion231)
         || (saveVersion == SaveVersion250 && gameVersion == GameVersion250);
+
+    /// <summary>
+    /// 不在白名单内的存档：是哪个游戏版本的存档、该怎么办。比 2.5 新的（游戏更新后）不能靠重新存档解决，只能等工具适配；
+    /// 其余（更旧，或版本对不上）在游戏里读取后重新存档即可升级。
+    /// 存档列表（Cp2077Adapter.Probe）和读存档（SaveContainer）用同一句。桌面端在后面接上 i18n.js 的 unsupportedHint
+    /// （安全说明和更新渠道）：怎么办只在这里说，更新渠道只在那句说，免得重复。
+    /// </summary>
+    internal static string UnsupportedReason(uint saveVersion, uint gameVersion)
+    {
+        var game = FormatGameVersion(gameVersion);
+        return saveVersion > LatestSaveVersion || gameVersion > LatestGameVersion
+            ? UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），比本工具支持的 2.5 更新；需要等待工具适配新版本。", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），比本工具支援的 2.5 更新；需要等待工具適配新版本。", $"Save from game version {game} (save format {saveVersion}) is newer than 2.5, the newest version this tool supports; wait for an update of the tool.")
+            : UiText.T($"游戏 {game} 版本的存档（存档格式 {saveVersion}），本工具支持 2.31 与 2.5；在游戏里读取后重新存档即可升级。", $"遊戲 {game} 版本的存檔（存檔格式 {saveVersion}），本工具支援 2.31 與 2.5；在遊戲裡讀取後重新存檔即可升級。", $"Save from game version {game} (save format {saveVersion}); this tool supports 2.31 and 2.5. Load it in game and save again to upgrade it.");
+    }
+
+    /// <summary>存档头里的游戏版本写成玩家熟悉的样子：2310 → 2.31，2500 → 2.5。</summary>
+    internal static string FormatGameVersion(uint gameVersion)
+    {
+        var major = gameVersion / 1000;
+        var minor = gameVersion % 1000;
+        var minorText = minor % 100 == 0
+            ? minor / 100
+            : minor % 10 == 0
+                ? minor / 10
+                : minor;
+        return string.Create(CultureInfo.InvariantCulture, $"{major}.{minorText}");
+    }
 
     /// <summary>分块表槽位数。合法块数是 1..512。未用槽位原样保留，不再要求全 0。</summary>
     public const int ChunkSlotCount = 512;
