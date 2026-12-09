@@ -58,4 +58,52 @@ public class SaveSupportProbeTests
             File.Delete(path);
         }
     }
+
+    /// <summary>
+    /// 版本表从旧到新、最后一项就是 Latest 常量；每一对都能通过存档头检查；版本名与提示里显示的游戏版本一致
+    /// （游戏更新后只需在表末尾加一项并同步 Latest 常量，这里防止漏改或写错版本名）。
+    /// </summary>
+    [Fact]
+    public void VerifiedVersions_AreOrdered_EndWithLatest_AndEveryPairIsSupported()
+    {
+        var versions = Cp2077Format.VerifiedVersions;
+        Assert.True(versions.Count >= 2);
+        Assert.Equal(Cp2077Format.LatestSaveVersion, versions[^1].SaveVersion);
+        Assert.Equal(Cp2077Format.LatestGameVersion, versions[^1].GameVersion);
+        Assert.Equal(versions[^1].Label, Cp2077Format.LatestVersionLabel);
+        Assert.Equal(string.Join(" / ", versions.Select(version => version.Label)), Cp2077Format.SupportedVersionList);
+        for (var i = 1; i < versions.Count; i++)
+        {
+            Assert.True(versions[i].SaveVersion >= versions[i - 1].SaveVersion, $"{versions[i].Label} 的存档格式比上一项旧");
+            Assert.True(versions[i].GameVersion > versions[i - 1].GameVersion, $"{versions[i].Label} 的游戏版本不比上一项新");
+        }
+
+        var adapter = new Cp2077Adapter();
+        var path = Path.Combine(Path.GetTempPath(), "GameTool-probe-" + Guid.NewGuid().ToString("N"));
+        var head = new byte[12];
+        "VASC"u8.CopyTo(head);
+        try
+        {
+            foreach (var version in versions)
+            {
+                Assert.True(Cp2077Format.IsSupported(version.SaveVersion, version.GameVersion));
+                BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(4), version.SaveVersion);
+                BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(8), version.GameVersion);
+                File.WriteAllBytes(path, head);
+                Assert.True(adapter.Probe(path).Supported, $"{version.Label} 应被支持");
+
+                // 同一游戏版本配一个更新的存档格式：不支持，提示里显示的游戏版本就是表里的版本名。
+                BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(4), Cp2077Format.LatestSaveVersion + 1);
+                File.WriteAllBytes(path, head);
+                var newer = adapter.Probe(path);
+                Assert.False(newer.Supported);
+                Assert.Contains($"游戏 {version.Label} 版本的存档", newer.Reason);
+                Assert.Contains($"比本工具支持的 {Cp2077Format.LatestVersionLabel} 更新", newer.Reason);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

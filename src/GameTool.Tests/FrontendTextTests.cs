@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using GameTool.Adapters.Cyberpunk2077;
 
 namespace GameTool.Tests;
 
@@ -34,6 +35,18 @@ public sealed partial class FrontendTextTests
         Assert.Equal(12, shapes["zh-cn"]["faq"].Questions);
         foreach (var language in Languages)
             Assert.Equal(shapes["zh-cn"], shapes[language]);
+    }
+
+    /// <summary>说明对话框「关于」页的运行环境要列全支持的游戏版本（游戏更新、版本表加了一项后，三种语言都要跟着改）。</summary>
+    [Fact]
+    public void AboutPane_ListsEverySupportedGameVersion_InEveryLanguage()
+    {
+        var help = Section("const HELP_PANES_HTML = {");
+        foreach (var language in Languages)
+        {
+            var about = PanePattern().Matches(Block(help, language)).Single(pane => pane.Groups[1].Value == "about").Groups[2].Value;
+            Assert.Contains(Cp2077Format.SupportedVersionList, about);
+        }
     }
 
     private readonly record struct PaneShape(int Questions, int Answers, int ListItems, int Headings, int Lists);

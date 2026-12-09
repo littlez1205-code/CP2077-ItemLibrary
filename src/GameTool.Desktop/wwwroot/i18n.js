@@ -731,7 +731,7 @@ const HELP_PANES_HTML = {
       <ul id="help-env" class="help-list">
         <li>Windows 10/11 64-bit</li>
         <li>Microsoft Edge WebView2 Runtime</li>
-        <li>Cyberpunk 2077 v2.31 / v2.5 save (with or without Phantom Liberty)</li>
+        <li>Cyberpunk 2077 save from game version 2.31 / 2.5 (with or without Phantom Liberty)</li>
         <li>Official free DLC REDmod</li>
       </ul>
       <h4>Disclaimer</h4>
