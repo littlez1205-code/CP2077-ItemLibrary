@@ -24,7 +24,7 @@ public static class Cp2077Format
     public const uint ChunkMagic = 0x584C5A34;
 
     /// <summary>
-    /// 白名单：只接受实测过的版本对——2.31 为 269/2310，2.5 为 277/2500。
+    /// 白名单：只接受实测过的版本对——2.31 为 269/2310，2.5 为 277/2500，2.51 为 277/2510（存档格式号与 2.5 相同，只有游戏版本号变了）。
     /// 不用范围判断：中间的存档格式或游戏版本没有验证过，宁可拒绝写入。
     /// 游戏更新后先用 info 核对（不支持的存档会在报错里给出两个版本号），再在 <see cref="VerifiedVersions"/> 末尾加一项，
     /// 并同步 <see cref="LatestSaveVersion"/> / <see cref="LatestGameVersion"/>；提示文字按表生成，说明文档由测试检查是否列全。
@@ -35,26 +35,30 @@ public static class Cp2077Format
     public const uint SaveVersion250 = 277;
     public const uint GameVersion250 = 2500;
 
+    public const uint SaveVersion251 = 277;
+    public const uint GameVersion251 = 2510;
+
     public const uint SupportedSaveVersion = SaveVersion231;
     public const uint SupportedGameVersion = GameVersion231;
 
-    public const uint LatestSaveVersion = SaveVersion250;
-    public const uint LatestGameVersion = GameVersion250;
+    public const uint LatestSaveVersion = SaveVersion251;
+    public const uint LatestGameVersion = GameVersion251;
 
     /// <summary>实测过的版本对，从旧到新；最后一项必须是 <see cref="LatestSaveVersion"/> / <see cref="LatestGameVersion"/>。</summary>
     public static IReadOnlyList<VerifiedVersion> VerifiedVersions { get; } =
     [
         new(SaveVersion231, GameVersion231, "2.31"),
-        new(SaveVersion250, GameVersion250, "2.5")
+        new(SaveVersion250, GameVersion250, "2.5"),
+        new(SaveVersion251, GameVersion251, "2.51")
     ];
 
     public static bool IsSupported(uint saveVersion, uint gameVersion) =>
         VerifiedVersions.Any(version => version.SaveVersion == saveVersion && version.GameVersion == gameVersion);
 
-    /// <summary>界面与说明文档里列出的支持版本，如「2.31 / 2.5」。</summary>
+    /// <summary>界面与说明文档里列出的支持版本，如「2.31 / 2.5 / 2.51」。</summary>
     public static string SupportedVersionList => string.Join(" / ", VerifiedVersions.Select(version => version.Label));
 
-    /// <summary>最新的支持版本，如「2.5」。</summary>
+    /// <summary>最新的支持版本，如「2.51」。</summary>
     public static string LatestVersionLabel => VerifiedVersions[^1].Label;
 
     /// <summary>分块表槽位数。合法块数是 1..512。未用槽位原样保留，不再要求全 0。</summary>

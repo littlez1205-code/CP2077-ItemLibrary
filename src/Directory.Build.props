@@ -8,7 +8,7 @@
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
     <Deterministic>true</Deterministic>
-    <Version>1.0.7</Version>
-    <InformationalVersion>1.0.7</InformationalVersion>
+    <Version>1.0.8</Version>
+    <InformationalVersion>1.0.8</InformationalVersion>
   </PropertyGroup>
 </Project>
